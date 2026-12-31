@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Materials Science Explorer</title>
+<meta name="claude:search" content="An interactive study app for materials science and engineering students, including 3D BCC and FCC interstitial voids and NDT methods (LPT, MPI, ultrasonic, radiography). Rotate 3D unit cells of metals, ceramics and semiconductors (BCC, FCC, HCP, diamond, NaCl, perovskite), draw Miller planes, simulate X-ray diffraction (XRD) patterns with Bragg’s law and Scherrer broadening, explore stress–strain curves of steel, aluminium, ceramic and nylon, and take a short quiz. Similar to a crystallography and mechanical-behaviour lab companion.">
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--tx:#14213d;--mut:#5b6b85;--ac:#0f766e;--ac2:#d97706;--bd:#d8e0ec;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1720;--card:#182330;--tx:#e8eef7;--mut:#9fb0c7;--ac:#2dd4bf;--ac2:#fbbf24;--bd:#2a3a4d}}
+:root[data-theme="dark"]{--bg:#0f1720;--card:#182330;--tx:#e8eef7;--mut:#9fb0c7;--ac:#2dd4bf;--ac2:#fbbf24;--bd:#2a3a4d}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:18px 16px 6px;max-width:900px;margin:auto}
+h1{margin:0;font-size:1.5rem}header p{margin:4px 0 0;color:var(--mut)}
+nav{display:flex;gap:8px;max-width:900px;margin:10px auto;padding:0 16px;flex-wrap:wrap}
+nav button{flex:1;min-width:110px;padding:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;cursor:pointer}
+nav button.on{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600}
+main{max-width:900px;margin:auto;padding:0 16px 40px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:14px}
+canvas{width:100%;height:auto;display:block;touch-action:none;border-radius:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.chip{padding:6px 12px;border:1px solid var(--bd);border-radius:99px;background:var(--card);color:var(--tx);font:inherit;cursor:pointer}
+.chip.on{background:var(--ac2);color:#111;border-color:var(--ac2);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.stat{background:var(--bg);border-radius:10px;padding:8px 10px}.stat b{display:block;font-size:1.15rem;color:var(--ac)}.stat span{font-size:.8rem;color:var(--mut)}
+input[type=range]{width:100%}label{color:var(--mut);font-size:.9rem}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;cursor:pointer}
+.ok{border-color:#16a34a!important;background:rgba(22,163,74,.15)}.no{border-color:#dc2626!important;background:rgba(220,38,38,.15)}
+.hide{display:none}select,input[type=number]{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px;font:inherit}th,td{padding:5px 8px;border-bottom:1px solid var(--bd);text-align:left;font-size:.9rem}
+</style></head><body>
+<header><span style="display:inline-block;background:var(--ac2);color:#111;border-radius:99px;padding:2px 10px;font-size:.75rem;font-weight:700">Version 26-1</span><h1>Materials Science Explorer</h1><p style="margin:2px 0"><b>Prepared by: Ratul Adhya_KUET-MSE</b></p><p>Crystal structures, voids, XRD, NDT, mechanical behaviour and a quick quiz.</p></header>
+<nav id="tabs"><button data-t="cry" class="on">Crystal Structures</button><button data-t="ss">Stress–Strain</button><button data-t="xrd">XRD</button><button data-t="vd">Voids</button><button data-t="nd">NDT</button><button data-t="qz">Quiz</button></nav>
+<main>
+<section id="cry"><div class="card">
+<div class="row" id="cbtn"></div>
+<canvas id="cv" width="640" height="460"></canvas>
+<div class="row"><label><input type="checkbox" id="red"> Reduced spheres (show positions)</label> <label><input type="checkbox" id="auto" checked> Auto-rotate</label></div>
+<div class='row'><label><input type='checkbox' id='pl'> Miller plane (hkl):</label><input type='number' id='ph' value='1' min='-3' max='3' style='width:56px'><input type='number' id='pk' value='1' min='-3' max='3' style='width:56px'><input type='number' id='pz' value='1' min='-3' max='3' style='width:56px'><b id='pd'></b></div><p style="color:var(--mut);margin:0">Drag to rotate the unit cell. Cubic structures only for planes.</p></div>
+<div class="card"><div class="grid" id="cstats"></div><p id="cnote" style="margin-bottom:0"></p></div></section>
+
+<section id="ss" class="hide"><div class="card">
+<div class="row" id="sbtn"></div>
+<canvas id="sv" width="640" height="400"></canvas>
+<label>Strain: <span id="sl"></span></label><input type="range" id="sr" min="0" max="1000" value="0">
+<p id="sinfo" style="margin:6px 0 0"></p></div>
+<div class="card"><div class="grid" id="sstats"></div><p id="snote" style="margin-bottom:0"></p></div></section>
+
+<section id='xrd' class='hide'><div class='card'><div class='row'><label>Material <select id='xm'></select></label><label>Radiation <select id='xl'></select></label></div><canvas id='xv' width='640' height='340'></canvas><label>Lattice parameter a: <span id='xav'></span> Å</label><input type='range' id='xa' min='2' max='7' step='0.001'><label>Crystallite size: <span id='xsv'></span> nm (Scherrer broadening)</label><input type='range' id='xs' min='5' max='200' value='50'><p id='xrule' style='margin:6px 0 0'></p></div><div class='card'><div style='overflow-x:auto'><table id='xt' style='width:100%;border-collapse:collapse'></table></div><div class='row'><label>Bragg’s law calculator: 2θ = <input type='number' id='bq' value='43.3' step='0.1' style='width:84px'>°</label><b id='bo'></b></div><p style='color:var(--mut);margin-bottom:0'>nλ = 2d sinθ. Intensities are simulated from structure factors with a Lorentz–polarization factor and a simplified atomic scattering factor, so treat them as qualitative.</p></div></section>
+<section id='vd' class='hide'><div class='card'><div id='vc'></div><canvas id='vv' width='640' height='460'></canvas><div class='row'><button class='chip' data-r='-.3,0'>⟲ Left</button><button class='chip' data-r='.3,0'>⟳ Right</button><button class='chip' data-r='0,-.3'>▲ Tilt up</button><button class='chip' data-r='0,.3'>▼ Tilt down</button><button class='chip' data-r='0,0'>Reset</button><label><input type='checkbox' id='vau' checked> Auto-rotate</label></div><p style='color:var(--mut);margin:4px 0'>Drag to rotate. Red = voids, pink = selected void, yellow = its surrounding atoms (faded if in the next cell).</p><label>Selected void: <span id='vsl'></span></label><input type='range' id='vs' min='1' value='1'><label>Atom size: <span id='val'></span>%</label><input type='range' id='va' min='10' max='100' value='45'><label>Void size (100% = ideal fit): <span id='vrl'></span>%</label><input type='range' id='vr' min='30' max='300' value='100'><label>Zoom</label><input type='range' id='vz' min='60' max='150' value='80'><label><input type='checkbox' id='vn' checked> Show surrounding atoms and polyhedron</label><p id='vi'></p></div></section>
+<section id='nd' class='hide'><div class='card'><div class='row' id='nb'></div><canvas id='nc' width='640' height='340'></canvas><div class='row' id='nx2'></div><label id='nl'></label><input type='range' id='ns' min='0'></div><div class='card' id='ni'></div><div class='card' style='overflow-x:auto'><table style='border-collapse:collapse;width:100%'><tr><th>Method</th><th>Flaw location</th><th>Material</th><th>Safety / cost</th></tr><tr><td>LPT</td><td>Surface-open</td><td>Non-porous</td><td>Low</td></tr><tr><td>MPI</td><td>Surface, near-surface</td><td>Ferromagnetic</td><td>Low</td></tr><tr><td>UT</td><td>Internal</td><td>Most solids</td><td>Medium</td></tr><tr><td>Radiography</td><td>Internal</td><td>Most solids</td><td>Radiation, high</td></tr></table></div></section>
+<section id="qz" class="hide"><div class="card" id="qbox"></div></section>
+<p style="color:var(--mut);font-size:.85rem;text-align:center">Version 26-1. Values and simulations are approximate, so check them against a textbook before using them in reports.<br>Prepared by: Ratul Adhya_KUET-MSE</p></main>
+<script>
+const $=s=>document.querySelector(s), css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  ['cry','ss','xrd','qz','vd','nd'].forEach(id=>$('#'+id).classList.toggle('hide',id!==b.dataset.t));
+  if(b.dataset.t==='ss')drawSS();if(b.dataset.t==='xrd')xr();
+});
+
+/* ---------- Crystal structures ---------- */
+const cube=[[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]];
+const cubeE=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
+const fc=[[.5,.5,0],[.5,.5,1],[.5,0,.5],[.5,1,.5],[0,.5,.5],[1,.5,.5]];
+const sh=p=>p.map(([x,y,z])=>[x-.5,y-.5,z-.5]);
+function hcp(){const c=1.633,P=[],E=[];const ring=z=>{const s=P.length;for(let k=0;k<6;k++){const a=k*Math.PI/3;P.push([Math.cos(a),z,Math.sin(a)])}
+ for(let k=0;k<6;k++)E.push([s+k,s+(k+1)%6]);return s};
+ const b=ring(0),t=ring(c);for(let k=0;k<6;k++)E.push([b+k,t+k]);
+ P.push([0,0,0],[0,c,0]);[30,150,270].forEach(a=>{const r=a*Math.PI/180;P.push([Math.cos(r)/Math.sqrt(3)*1,c/2,Math.sin(r)/Math.sqrt(3)])});
+ return{P:P.map(([x,y,z])=>[x*.6,(y-c/2)*.6,z*.6]),E}}
+const H=hcp();
+const S={
+ SC:{P:sh(cube),E:cubeE,r:.5,cn:6,n:'1',apf:'0.52',a:'a = 2r',ex:'Polonium (α)',nt:'Atoms touch along the cube edge. It is rare because it packs loosely.'},
+ BCC:{P:sh([...cube,[.5,.5,.5]]),E:cubeE,r:Math.sqrt(3)/4,cn:8,n:'2',apf:'0.68',a:'a = 4r/√3',ex:'α-Fe, Cr, W, Mo',nt:'Atoms touch along the body diagonal. Typically strong, with a ductile-to-brittle transition at low temperature.'},
+ FCC:{P:sh([...cube,...fc]),E:cubeE,r:Math.SQRT2/4,cn:12,n:'4',apf:'0.74',a:'a = 2√2 r',ex:'Al, Cu, Au, γ-Fe',nt:'Atoms touch along the face diagonal. Close-packed, with many slip systems, so FCC metals are very ductile.'},
+ HCP:{P:H.P,E:H.E,r:.3,cn:12,n:'6',apf:'0.74',a:'c/a ≈ 1.633 (ideal)',ex:'Mg, Zn, Ti, Co',nt:'Close-packed like FCC but stacked ABAB. Fewer slip systems, so these metals are often less ductile at room temperature.'}};
+let cur='FCC',ax=-.5,ay=.6,drag=false,lx=0,ly=0;
+const cvs=$('#cv'),cx=cvs.getContext('2d');
+Object.keys(S).forEach(k=>{const b=document.createElement('button');b.className='chip'+(k===cur?' on':'');b.textContent=k;b.onclick=()=>{cur=k;document.querySelectorAll('#cbtn .chip').forEach(x=>x.classList.toggle('on',x===b));info()};$('#cbtn').appendChild(b)});
+function info(){const s=S[cur];$('#cstats').innerHTML=[['Coordination number',s.cn],['Atoms per cell',s.n],['Packing factor',s.apf],['Lattice parameter',s.a],['Examples',s.ex]].map(([l,v])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');$('#cnote').textContent=s.nt}
+info();
+function proj(p){let[x,y,z]=p;let c=Math.cos(ay),s=Math.sin(ay);[x,z]=[x*c+z*s,-x*s+z*c];c=Math.cos(ax);s=Math.sin(ax);[y,z]=[y*c-z*s,y*s+z*c];const f=330/(4.2-z)*1.0;return[320+x*f*1.5,230-y*f*1.5,z,f]}
+function draw(){const s=S[cur],W=640,Hh=460;cx.clearRect(0,0,W,Hh);const pts=s.P.map(proj);
+ cx.strokeStyle=css('--mut');cx.lineWidth=1.5;cx.globalAlpha=.7;s.E.forEach(([a,b])=>{cx.beginPath();cx.moveTo(pts[a][0],pts[a][1]);cx.lineTo(pts[b][0],pts[b][1]);cx.stroke()});cx.globalAlpha=1;
+ const k=$('#red').checked?.3:1;
+ pts.map((p,i)=>({p,i})).sort((a,b)=>a.p[2]-b.p[2]).forEach(({p,i})=>{const r=s.r*(cur==='HCP'?1.4:1)*p[3]*1.5*k;const g=cx.createRadialGradient(p[0]-r*.3,p[1]-r*.3,r*.1,p[0],p[1],r);
+  const inner=(cur==='BCC'&&i===8)||(cur==='HCP'&&i>=14);g.addColorStop(0,inner?'#fde68a':'#5eead4');g.addColorStop(1,inner?'#d97706':'#0f766e');cx.fillStyle=g;cx.globalAlpha=k<1?1:.93;cx.beginPath();cx.arc(p[0],p[1],r,0,7);cx.fill()});cx.globalAlpha=1}
+function loop(){if($('#auto').checked&&!drag)ay+=.008;draw();requestAnimationFrame(loop)}loop();
+const pt=e=>e.touches?e.touches[0]:e;
+cvs.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;cvs.setPointerCapture(e.pointerId)});
+cvs.addEventListener('pointermove',e=>{if(!drag)return;ay+=(e.clientX-lx)*.01;ax+=(e.clientY-ly)*.01;lx=e.clientX;ly=e.clientY});
+cvs.addEventListener('pointerup',()=>drag=false);
+
+/* ---------- Stress-strain ---------- */
+const M={
+ 'Mild steel':{E:'200 GPa',t:'Ductile',P:[[0,0],[.00125,250],[.0014,235],[.02,240],[.05,330],[.10,385],[.15,400],[.20,370],[.25,300]],ys:250,nt:'A yield plateau, strain hardening up to the UTS, then necking until fracture.'},
+ 'Aluminium alloy':{E:'70 GPa',t:'Ductile',P:[[0,0],[.0039,275],[.01,285],[.03,300],[.06,310],[.09,300],[.12,260]],ys:275,nt:'No sharp yield point; yield is taken at 0.2% offset strain. Lower stiffness than steel.'},
+ 'Alumina (ceramic)':{E:'370 GPa',t:'Brittle',P:[[0,0],[.0008,300]],ys:300,nt:'Very stiff and strong but linear to fracture, with almost no plastic strain.'},
+ 'Nylon (polymer)':{E:'2.7 GPa',t:'Ductile (polymer)',P:[[0,0],[.01,27],[.03,52],[.045,60],[.1,50],[.3,48],[.5,60],[.6,75]],ys:60,nt:'Low stiffness but large strain: necking and cold drawing before final fracture.'}};
+let mat='Mild steel';
+Object.keys(M).forEach(k=>{const b=document.createElement('button');b.className='chip'+(k===mat?' on':'');b.textContent=k;b.onclick=()=>{mat=k;$('#sr').value=0;document.querySelectorAll('#sbtn .chip').forEach(x=>x.classList.toggle('on',x===b));drawSS()};$('#sbtn').appendChild(b)});
+const sc=$('#sv').getContext('2d');
+const at=(P,e)=>{for(let i=1;i<P.length;i++)if(e<=P[i][0]){const[a,b]=[P[i-1],P[i]];return a[1]+(b[1]-a[1])*(e-a[0])/(b[0]-a[0])}return P[P.length-1][1]};
+function drawSS(){const m=M[mat],P=m.P,eM=P[P.length-1][0],uts=Math.max(...P.map(p=>p[1])),eU=P.find(p=>p[1]===uts)[0];
+ const L=64,R=616,T=20,B=350,xs=e=>L+(R-L)*e/(eM*1.08),ys=s=>B-(B-T)*s/(uts*1.15);
+ sc.clearRect(0,0,640,400);sc.strokeStyle=css('--bd');sc.fillStyle=css('--mut');sc.font='13px system-ui';sc.lineWidth=1;
+ for(let i=0;i<=4;i++){const v=uts*1.15*i/4,y=ys(v);sc.beginPath();sc.moveTo(L,y);sc.lineTo(R,y);sc.stroke();sc.fillText(Math.round(v),22,y+4)}
+ for(let i=0;i<=4;i++){const v=eM*1.08*i/4;sc.fillText(v.toFixed(v<.01?4:2),xs(v)-12,372)}
+ sc.fillText('Stress (MPa)',4,12);sc.fillText('Engineering strain',R-110,392);
+ sc.strokeStyle=css('--ac');sc.lineWidth=3;sc.lineJoin='round';sc.beginPath();P.forEach((p,i)=>i?sc.lineTo(xs(p[0]),ys(p[1])):sc.moveTo(xs(p[0]),ys(p[1])));sc.stroke();
+ const e=$('#sr').value/1000*eM,s=at(P,e);sc.fillStyle=css('--ac2');sc.beginPath();sc.arc(xs(e),ys(s),7,0,7);sc.fill();
+ const ey=m.ys/(parseFloat(m.E)*(m.E.includes('GPa')?1000:1)),ee=m.t==='Brittle'?eM:ey*1.02;
+ let ph=m.t==='Brittle'?'Elastic: stress is proportional to strain':e<=ee?'Elastic region (Hooke’s law)':e<eU?'Plastic region (uniform deformation)':e<eM?'Necking region':'Fracture';
+ if(m.t==='Brittle'&&e>=eM*.999)ph='Brittle fracture';
+ $('#sl').textContent=e.toFixed(4);$('#sinfo').innerHTML=`<b>${s.toFixed(0)} MPa</b> at this strain · ${ph}`;
+ let tough=0;for(let i=1;i<P.length;i++)tough+=(P[i][0]-P[i-1][0])*(P[i][1]+P[i-1][1])/2;
+ $('#sstats').innerHTML=[['Young’s modulus',m.E],['Yield strength',m.ys+' MPa'],['Tensile strength (UTS)',uts+' MPa'],['Strain at fracture',(eM*100).toFixed(eM<.01?2:0)+' %'],['Toughness (area)',tough.toFixed(1)+' MJ/m³'],['Behaviour',m.t]].map(([l,v])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+ $('#snote').textContent=m.nt+' Values are typical textbook figures.'}
+$('#sr').oninput=drawSS;
+
+</script>
+<script>
+const AB=['#5eead4','#0f766e'],BB=['#fde68a','#d97706'],CC=['#fda4af','#be123c'];const fccP=[...cube,...fc],tet=[[.25,.25,.25],[.75,.75,.25],[.75,.25,.75],[.25,.75,.75]],tet8=[...tet,[.75,.75,.75],[.25,.25,.75],[.25,.75,.25],[.75,.25,.25]],edgeC=[[.5,0,0],[.5,1,0],[.5,0,1],[.5,1,1],[0,.5,0],[1,.5,0],[0,.5,1],[1,.5,1],[0,0,.5],[1,0,.5],[0,1,.5],[1,1,.5]],rep=(n,v)=>Array(n).fill(v),mk=(P,T,C,R,o)=>({P:sh(P),T,C,R,E:cubeE,r:R[0],...o});Object.assign(S,{Diamond:mk([...fccP,...tet],[...rep(14,0),...rep(4,1)],[AB,BB],[.2165,.2165],{cn:'4',n:'8',apf:'0.34',a:'a = 8r/√3',ex:'Si, Ge, C (diamond)',nt:'An FCC lattice with a two-atom basis. Each atom bonds tetrahedrally to 4 neighbours (sp³), giving an open structure with a low packing factor.'}),NaCl:mk([...fccP,...edgeC,[.5,.5,.5]],[...rep(14,0),...rep(13,1)],[CC,AB],[.3,.17],{cn:'6 : 6',n:'4 Cl⁻ + 4 Na⁺',apf:'≈0.66',a:'a = 2(r₊ + r₋)',ex:'NaCl, MgO, LiF, KBr',nt:'Rock salt: two interpenetrating FCC lattices of anions and cations, offset by a/2.'}),CsCl:mk([...cube,[.5,.5,.5]],[...rep(8,0),1],[AB,CC],[.34,.38],{cn:'8 : 8',n:'1 Cl⁻ + 1 Cs⁺',apf:'≈0.68',a:'a = 2(r₊ + r₋)/√3',ex:'CsCl, CsBr, CsI',nt:'A simple cubic lattice with a two-ion basis. It is not BCC because the two ions differ.'}),ZnS:mk([...fccP,...tet],[...rep(14,0),...rep(4,1)],[BB,AB],[.3,.14],{cn:'4 : 4',n:'4 S + 4 Zn',apf:'0.34 (covalent)',a:'a = 4(r₊ + r₋)/√3',ex:'ZnS, GaAs, CdTe, InP',nt:'Zincblende: the diamond arrangement with two different atoms. Important for compound semiconductors.'}),Fluorite:mk([...fccP,...tet8],[...rep(14,0),...rep(8,1)],[CC,BB],[.3,.16],{cn:'8 : 4',n:'4 Ca²⁺ + 8 F⁻',apf:'—',a:'a = 4(r₊ + r₋)/√3',ex:'CaF₂, ZrO₂, UO₂',nt:'FCC cations with anions filling all eight tetrahedral sites.'}),Perovskite:mk([...cube,[.5,.5,.5],...fc],[...rep(8,0),1,...rep(6,2)],[CC,BB,AB],[.27,.13,.2],{cn:'A: 12, B: 6',n:'1 A + 1 B + 3 O',apf:'—',a:'a = 2(r_B + r_O)',ex:'SrTiO₃, BaTiO₃, CaTiO₃',nt:'ABO₃: the large A cation at the corners, the small B cation at the centre and oxygen at the face centres forming a BO₆ octahedron.'})});['Diamond','NaCl','CsCl','ZnS','Fluorite','Perovskite'].forEach(k=>{const b=document.createElement('button');b.className='chip';b.textContent=k;b.onclick=()=>{cur=k;document.querySelectorAll('#cbtn .chip').forEach(x=>x.classList.toggle('on',x===b));info()};$('#cbtn').appendChild(b)});
+const pf=()=>{if(!$('#pl').checked||cur==='HCP')return null;const v=['#ph','#pk','#pz'].map(i=>+$(i).value||0);if(!v.some(x=>x))return null;$('#pd').textContent='d = '+(1/Math.hypot(...v)).toFixed(3)+' a';const a=v.map(Math.abs),g=p=>a[0]*p[0]+a[1]*p[1]+a[2]*p[2]-1,q=[];cubeE.forEach(([i,j])=>{const p=cube[i],r=cube[j],gp=g(p),gr=g(r),zs=[];if(Math.abs(gp)<1e-9)zs.push(p);if(Math.abs(gr)<1e-9)zs.push(r);if(gp*gr<-1e-12){const t=gp/(gp-gr);zs.push(p.map((x,n)=>x+t*(r[n]-x)))}zs.forEach(z=>{if(!q.some(w=>w.every((x,n)=>Math.abs(x-z[n])<1e-6)))q.push(z)})});if(q.length<3)return null;const o=q.map(p=>p.map((x,n)=>(v[n]<0?1-x:x)-.5)),c=[0,1,2].map(n=>o.reduce((s,p)=>s+p[n],0)/o.length),nn=v.map(x=>x/Math.hypot(...v)),t=Math.abs(nn[0])<.9?[1,0,0]:[0,1,0],cr=(x,y)=>[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]],u=cr(nn,t),w=cr(nn,u),dt=(x,y)=>x[0]*y[0]+x[1]*y[1]+x[2]*y[2],an=p=>{const A=[0,1,2].map(n=>p[n]-c[n]);return Math.atan2(dt(A,w),dt(A,u))};return o.sort((p,r)=>an(p)-an(r))};
+function draw(){const s=S[cur];cx.clearRect(0,0,640,460);const pts=s.P.map(proj);cx.strokeStyle=css('--mut');cx.lineWidth=1.5;cx.globalAlpha=.7;s.E.forEach(([a,b])=>{cx.beginPath();cx.moveTo(pts[a][0],pts[a][1]);cx.lineTo(pts[b][0],pts[b][1]);cx.stroke()});cx.globalAlpha=1;const k=$('#red').checked?.3:1;pts.map((p,i)=>({p,i})).sort((a,b)=>a.p[2]-b.p[2]).forEach(({p,i})=>{const t=s.T?s.T[i]:((cur==='BCC'&&i===8)||(cur==='HCP'&&i>=14)?1:0),C=s.C?s.C[t]:[AB,BB][t],r=(s.R?s.R[t]:s.r)*(cur==='HCP'?1.4:1)*p[3]*1.5*k,g=cx.createRadialGradient(p[0]-r*.3,p[1]-r*.3,r*.1,p[0],p[1],r);g.addColorStop(0,C[0]);g.addColorStop(1,C[1]);cx.fillStyle=g;cx.beginPath();cx.arc(p[0],p[1],r,0,7);cx.fill()});const pp=pf();if(pp){cx.fillStyle='rgba(217,119,6,.45)';cx.strokeStyle='#d97706';cx.lineWidth=2;cx.beginPath();pp.forEach((q,i)=>{const z=proj(q);i?cx.lineTo(z[0],z[1]):cx.moveTo(z[0],z[1])});cx.closePath();cx.fill();cx.stroke()}else $('#pd').textContent=''}
+/* XRD */
+const BS={sc:[[0,0,0,0]],bcc:[[0,0,0,0],[.5,.5,.5,0]],fcc:[[0,0,0,0],[.5,.5,0,0],[.5,0,.5,0],[0,.5,.5,0]],hcp:[[0,0,0,0],[1/3,2/3,.5,0]],cscl:[[0,0,0,0],[.5,.5,.5,1]]};BS.dia=[...BS.fcc,...BS.fcc.map(([x,y,z,t])=>[x+.25,y+.25,z+.25,t])];BS.nacl=[...BS.fcc,[.5,0,0,1],[0,.5,0,1],[0,0,.5,1],[.5,.5,.5,1]];
+const RU={sc:'All (hkl) are allowed.',bcc:'Allowed only when h + k + l is even.',fcc:'Allowed only when h, k, l are all odd or all even.',dia:'FCC rule, and when all are even, h + k + l must be a multiple of 4, so (222) is forbidden.',nacl:'FCC rule. All-odd peaks are weak (f_Cl − f_Na) and all-even peaks are strong (f_Cl + f_Na).',cscl:'All (hkl) are allowed, but h + k + l odd peaks are weak.',hcp:'Absent when h + 2k = 3n and l is odd.'};
+const MT=[['Cu','fcc',3.615,[29]],['Al','fcc',4.05,[13]],['Au','fcc',4.078,[79]],['Ni','fcc',3.524,[28]],['α-Fe','bcc',2.866,[26]],['W','bcc',3.165,[74]],['Cr','bcc',2.884,[24]],['Si','dia',5.431,[14]],['Ge','dia',5.658,[32]],['NaCl','nacl',5.64,[11,17]],['CsCl','cscl',4.123,[55,17]],['Mg','hcp',3.209,[12],5.211],['Zn','hcp',2.665,[30],4.947],['Ti','hcp',2.951,[22],4.686]],LM=[['Cu Kα',1.5406],['Co Kα',1.789],['Cr Kα',2.2897],['Mo Kα',.7107]],xs=$('#xm'),xl=$('#xl'),xa=$('#xa');MT.forEach((m,i)=>xs.add(new Option(m[0]+' ('+m[1].toUpperCase()+')',i)));LM.forEach((l,i)=>xl.add(new Option(l[0]+' ('+l[1]+' Å)',i)));
+function peaks(m,a,c,lam){const t=m[1],B=BS[t],Z=m[3],out={},N=9;for(let h=-N;h<=N;h++)for(let k=-N;k<=N;k++)for(let l=-N;l<=N;l++){if(!h&&!k&&!l)continue;const d=t==='hcp'?1/Math.sqrt(4/3*(h*h+h*k+k*k)/(a*a)+l*l/(c*c)):a/Math.sqrt(h*h+k*k+l*l),sn=lam/(2*d);if(sn>=.985)continue;const th=Math.asin(sn),s=sn/lam;let re=0,im=0;B.forEach(([x,y,z,ti])=>{const f=Z[ti]*Math.exp(-5*s*s),ph=2*Math.PI*(h*x+k*y+l*z);re+=f*Math.cos(ph);im+=f*Math.sin(ph)});const F2=re*re+im*im;if(F2<1e-3)continue;const lp=(1+Math.cos(2*th)**2)/(Math.sin(th)**2*Math.cos(th)),o=out[d.toFixed(4)]||(out[d.toFixed(4)]={d,th,I:0,hkl:null,sc:-9});o.I+=F2*lp;const sc=4*((h>=0)+(k>=0)+(l>=0))+2*(h>=k)+(k>=l);if(sc>o.sc){o.sc=sc;o.hkl=[h,k,l]}}const arr=Object.values(out).sort((p,q)=>p.th-q.th),mx=Math.max(...arr.map(p=>p.I));arr.forEach(p=>{p.I=100*p.I/mx;p.t=2*p.th*57.2958});return arr}
+function xr(){const m=MT[xs.value],a=+xa.value,c=m[4]?m[4]*a/m[2]:0,lam=LM[xl.value][1],L=+$('#xs').value,P=peaks(m,a,c,lam).filter(p=>p.t>=10&&p.t<=140);$('#xav').textContent=a.toFixed(3);$('#xsv').textContent=L;$('#xrule').textContent='Reflection condition: '+RU[m[1]];P.forEach(p=>p.w=Math.hypot(.9*(lam/10)/(L*Math.cos(p.th))*57.2958,.06));const N=1300,y=new Array(N).fill(0);P.forEach(p=>{const s=p.w/2.355,amp=p.I/p.w;for(let i=0;i<N;i++){const z=(10+i*130/N-p.t)/s;if(Math.abs(z)<6)y[i]+=amp*Math.exp(-z*z/2)}});const my=Math.max(...y)||1,X0=54,X1=626,Y0=300,Y1=20,g=$('#xv').getContext('2d');g.clearRect(0,0,640,340);g.font='12px system-ui';g.lineWidth=1;for(let t=20;t<=140;t+=20){const x=X0+(t-10)/130*(X1-X0);g.strokeStyle=css('--bd');g.beginPath();g.moveTo(x,Y1);g.lineTo(x,Y0);g.stroke();g.fillStyle=css('--mut');g.fillText(t,x-8,Y0+16)}g.fillText('2θ (degrees)',X1-72,Y0+34);g.fillText('Intensity',4,14);g.strokeStyle=css('--ac');g.lineWidth=2;g.beginPath();y.forEach((v,i)=>{const x=X0+i/N*(X1-X0),yy=Y0-v/my*(Y0-Y1-16);i?g.lineTo(x,yy):g.moveTo(x,yy)});g.stroke();g.fillStyle=css('--tx');let lx=-99;P.forEach(p=>{if(p.I<3)return;const i=Math.min(N-1,Math.round((p.t-10)/130*N)),x=X0+i/N*(X1-X0);if(x-lx<28)return;lx=x;g.fillText(p.hkl.join(''),x-9,Y0-y[i]/my*(Y0-Y1-16)-5)});$('#xt').innerHTML='<tr><th>2θ (°)</th><th>d (Å)</th><th>(hkl)</th><th>I (%)</th></tr>'+P.filter(p=>p.I>.3).slice(0,16).map(p=>`<tr><td>${p.t.toFixed(2)}</td><td>${p.d.toFixed(4)}</td><td>(${p.hkl.join('')})</td><td>${p.I.toFixed(1)}</td></tr>`).join('');const tb=+$('#bq').value;$('#bo').textContent=tb>0&&tb<180?'d = '+(lam/(2*Math.sin(tb*Math.PI/360))).toFixed(4)+' Å':''}
+xs.onchange=()=>{xa.value=MT[xs.value][2];xr()};xl.onchange=xr;xa.oninput=xr;$('#xs').oninput=xr;$('#bq').oninput=xr;xa.value=MT[0][2];xr();
+</script>
+<script>
+(()=>{const cv=$('#vv'),g=cv.getContext('2d');let st='FCC',ty='Octahedral',loc='All',rx=-.4,ry=.6,dr=false,px=0,py=0;
+const sites=()=>{const L=(a,n)=>a.map(p=>({p,n}));if(ty==='Octahedral'){const A=st==='FCC'?L([[.5,.5,.5]],'Body centre'):L(fc,'Face centre');const all=[...A,...L(edgeC,'Edge centre')];return loc==='All'?all:all.filter(s=>s.n.startsWith(loc))}if(st==='FCC')return L(tet8,'Inside the cell');const q=[];for(let n=0;n<3;n++)for(const v of [0,1])for(const [u,w] of [[.5,.25],[.5,.75],[.25,.5],[.75,.5]]){const p=[u,w];p.splice(n,0,v);q.push({p,n:'On a face'})}return q};
+const lat=()=>{const B=st==='FCC'?[[0,0,0],[.5,.5,0],[.5,0,.5],[0,.5,.5]]:[[0,0,0],[.5,.5,.5]],o=[];for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let k=-1;k<2;k++)B.forEach(b=>o.push([b[0]+i,b[1]+j,b[2]+k]));return o};
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),inside=p=>p.every(x=>x>=0&&x<=1),key=p=>p.join();
+function pr(p){let [x,y,z]=p.map(v=>v-.5),c=Math.cos(ry),s=Math.sin(ry);[x,z]=[x*c+z*s,-x*s+z*c];c=Math.cos(rx);s=Math.sin(rx);[y,z]=[y*c-z*s,y*s+z*c];const f=4.2/(4.2-z),k=205*$('#vz').value/100*f;return [320+x*k,230-y*k,z,k]}
+function ball(q,r,c1,c2,al){g.globalAlpha=al;const gr=g.createRadialGradient(q[0]-r*.3,q[1]-r*.3,r*.1,q[0],q[1],r);gr.addColorStop(0,c1);gr.addColorStop(1,c2);g.fillStyle=gr;g.beginPath();g.arc(q[0],q[1],r,0,7);g.fill();g.globalAlpha=1}
+function line(a,b,c,w){const A=pr(a),B=pr(b);g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B[0],B[1]);g.stroke()}
+function draw(){const S2=sites(),vs=$('#vs');vs.max=S2.length;const i=Math.min(+vs.value,S2.length)-1,cur2=S2[i],R=st==='FCC'?Math.SQRT2/4:Math.sqrt(3)/4,oct=ty==='Octahedral',ratio=st==='FCC'?(oct?.414:.225):(oct?.155:.291),show=$('#vn').checked,ar=R*$('#va').value/100,vr=ratio*R*$('#vr').value/100;const nb=lat().sort((a,b)=>dist(a,cur2.p)-dist(b,cur2.p)).slice(0,oct?6:4),nk=new Set(nb.map(key));g.clearRect(0,0,640,460);cubeE.forEach(([a,b])=>line(cube[a],cube[b],css('--mut'),1.5));const items=[];(st==='FCC'?[...cube,...fc]:[...cube,[.5,.5,.5]]).forEach(p=>{if(!(show&&nk.has(key(p))))items.push({p,r:ar,c:['#5eead4','#0f766e'],a:.75})});if(show)nb.forEach(p=>items.push({p,r:ar,c:['#fde68a','#d97706'],a:inside(p)?.95:.45}));S2.forEach((s,n)=>items.push({p:s.p,r:vr,c:n===i?['#fbcfe8','#db2777']:['#fca5a5','#b91c1c'],a:n===i?1:.8}));items.map(o=>({...o,q:pr(o.p)})).sort((a,b)=>a.q[2]-b.q[2]).forEach(o=>ball(o.q,o.r*o.q[3],o.c[0],o.c[1],o.a));if(show){const d=[];nb.forEach((a,m)=>nb.slice(m+1).forEach(b=>{const mid=a.map((x,n)=>(x+b[n])/2);if(dist(mid,cur2.p)>.01)line(a,b,'#d97706',1.5)}));nb.forEach(a=>line(cur2.p,a,'#db2777',2))}
+$('#vsl').textContent=(i+1)+' of '+S2.length+' ('+cur2.n+')';$('#val').textContent=$('#va').value;$('#vrl').textContent=$('#vr').value;const cnt=oct?(st==='FCC'?'4 per cell = 1 body centre + 12 edges × ¼':'6 per cell = 6 faces × ½ + 12 edges × ¼'):(st==='FCC'?'8 per cell, all inside':'12 per cell = 24 face sites × ½');$('#vi').innerHTML='<b>'+st+' '+ty.toLowerCase()+' voids:</b> '+cnt+'.<br>Coordination number: '+(oct?6:4)+'. Ideal r/R = <b>'+ratio+'</b>. Atoms at 100% size touch each other.'+(st==='BCC'?'<br>BCC voids are distorted. BCC has no body-centre void because an atom sits there.':'')}
+function ctl(){const c=(k,v,cur3)=>"<button class='chip"+(v===cur3?' on':'')+"' data-k='"+k+"' data-v='"+v+"'>"+v+'</button>';$('#vc').innerHTML="<div class='row'>"+c('s','FCC',st)+c('s','BCC',st)+"</div><div class='row'>"+c('t','Tetrahedral',ty)+c('t','Octahedral',ty)+'</div>'+(ty==='Octahedral'?"<div class='row'>"+['All',st==='FCC'?'Body':'Face','Edge'].map(v=>c('l',v,loc)).join('')+'</div>':'')}
+$('#vc').onclick=e=>{const d=e.target.dataset;if(!d.k)return;if(d.k==='s'){st=d.v;loc='All'}else if(d.k==='t'){ty=d.v;loc='All'}else loc=d.v;$('#vs').value=1;ctl();draw()};['vs','va','vr','vz','vn'].forEach(id=>$('#'+id).oninput=draw);cv.onpointerdown=e=>{dr=true;px=e.clientX;py=e.clientY;cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(!dr)return;ry+=(e.clientX-px)*.01;rx+=(e.clientY-py)*.01;px=e.clientX;py=e.clientY;draw()};cv.onpointerup=cv.onpointercancel=()=>dr=false;document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const [a,c]=b.dataset.r.split(',').map(Number);$('#vau').checked=false;if(!a&&!c){ry=.6;rx=-.4}else{ry+=a;rx+=c}draw()});const spin=()=>{if($('#vau').checked&&!dr&&!$('#vd').classList.contains('hide')){ry+=.008;draw()}requestAnimationFrame(spin)};spin();document.querySelector('[data-t=vd]').addEventListener('click',draw);ctl();draw()})();
+(()=>{const R=['Vacancy','Which is a point defect?','Dislocation','Grain boundary','Twin boundary'];
+const D=`Which bond involves sharing of electrons?|Covalent|Ionic|Metallic|Van der Waals
+Which bond gives a “sea of electrons”?|Metallic|Ionic|Covalent|Hydrogen
+Which is a secondary bond?|Van der Waals|Ionic|Covalent|Metallic
+The number of protons in an atom is its…|Atomic number|Mass number|Valence|Atomic weight
+A solid with no long-range atomic order is…|Amorphous|Crystalline|Polycrystalline|Single crystal
+Coordination number of FCC is…|12|8|6|4
+Atoms per BCC unit cell:|2|1|4|6
+Atomic packing factor of FCC:|0.74|0.68|0.52|0.34
+The ability of a material to exist in more than one crystal structure is…|Polymorphism|Isotropy|Anisotropy|Isomerism
+Direction-dependent properties are called…|Anisotropy|Isotropy|Allotropy|Ductility
+Which is a point defect?|Vacancy|Edge dislocation|Grain boundary|Stacking fault
+For an edge dislocation, the Burgers vector is…|Perpendicular to the line|Parallel to the line|Zero|Always at 45° to the line
+The equilibrium number of vacancies, as temperature rises,|Increases exponentially|Decreases linearly|Stays constant|Falls to zero
+Carbon in iron forms mainly which solid solution?|Interstitial|Substitutional|Ordered substitutional|Ionic
+Fick’s first law applies to…|Steady-state diffusion|Non-steady-state diffusion|Elastic strain|Heat capacity
+The diffusion coefficient depends on temperature in what way?|Arrhenius (exponential)|Linear|Inverse square|Not at all
+Which is usually faster at the same temperature?|Interstitial diffusion|Vacancy diffusion|Self-diffusion|Substitutional diffusion
+The slope of the elastic stress–strain line is…|Young’s modulus|Toughness|Yield strength|Resilience
+Lateral strain divided by axial strain, with a minus sign, is…|Poisson’s ratio|Shear modulus|Ductility|Hardness
+The total area under the stress–strain curve measures…|Toughness|Stiffness|Hardness|Yield strength
+Yield strength without a sharp yield point uses an offset of…|0.002 strain|0.02 strain|0.2 strain|0.00002 strain
+Which is a hardness test?|Rockwell|Charpy|Creep|Jominy
+Plastic deformation in metals occurs mainly by…|Dislocation motion|Bond stretching only|Vacancy removal|Electron flow
+The preferred slip plane in FCC is…|{111}|{100}|{110}|{211}
+The Hall–Petch relation says yield strength rises when…|Grain size decreases|Grain size increases|Temperature rises|Porosity rises
+Which is a strengthening method?|Cold working|Full annealing|Grain growth|Recovery
+Heating a cold-worked metal to form new strain-free grains is…|Recrystallization|Quenching|Nitriding|Sintering
+Which test measures impact energy?|Charpy V-notch|Brinell|Tensile|Vickers
+Failure under repeated cyclic stress is…|Fatigue|Creep|Yielding|Spalling
+Time-dependent deformation under constant load at high temperature is…|Creep|Fatigue|Elasticity|Fracture toughness
+The property K_Ic is called…|Fracture toughness|Impact energy|Endurance limit|Hardness
+Cup-and-cone fracture is typical of…|Ductile metals|Ceramics|Glass|Brittle cast iron
+In a binary two-phase region, phase fractions come from the…|Lever rule|Gibbs–Thomson law|Schmid law|Bragg law
+The eutectoid composition of Fe–C steel is about…|0.76 wt% C|4.30 wt% C|2.14 wt% C|0.022 wt% C
+Pearlite consists of…|Ferrite and cementite|Austenite and graphite|Martensite and ferrite|Delta ferrite and austenite
+The FCC form of iron is…|Austenite|Ferrite|Martensite|Cementite
+Martensite forms by…|Rapid quenching of austenite|Slow furnace cooling|Melting|Long annealing of pearlite
+Tempering martensite mainly…|Improves toughness and ductility|Raises brittleness|Removes all carbon|Turns it into austenite
+The Jominy test measures…|Hardenability|Fatigue life|Conductivity|Creep rate
+Stainless steel resists corrosion mainly due to…|Chromium|Carbon|Manganese|Sulfur
+Ceramics are usually…|Hard and brittle|Soft and ductile|Good electrical conductors|Low melting
+A Frenkel defect is…|A cation vacancy with a cation interstitial|A cation–anion vacancy pair|An edge dislocation|A grain boundary
+A polymer that softens on heating and can be reshaped is a…|Thermoplastic|Thermoset|Ceramic|Vulcanized network
+In a fibre composite, loading along aligned continuous fibres assumes…|Equal strain in both phases|Equal stress in both phases|No matrix strain|No fibre strain
+In a galvanic couple, corrosion occurs at the…|Anode|Cathode|Electrolyte only|Voltmeter
+The conductivity of an intrinsic semiconductor, on heating,|Increases|Decreases|Stays zero|Becomes metallic at once
+Doping silicon with phosphorus gives…|n-type|p-type|An insulator|A superconductor
+Thermal shock resistance is improved by a low…|Thermal expansion coefficient|Fracture strength|Thermal conductivity|Melting point
+Soft magnetic materials have…|Low coercivity|High coercivity|No permeability|No saturation
+Photon absorption across a band gap needs photon energy…|At least equal to the gap|Below the gap|Exactly zero|Independent of the gap`.split('\n').map(l=>l.split('|'));
+const sh2=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let list,i,sc;const box=$('#qbox');
+const msg=p=>p>=80?'You are ready to be a Materials Engineer 🎓':p>=60?'Materials is interesting ✨':p>=40?'Good start, keep building your foundation 💪':p>=20?'Revise the basics, you can do it 📘':'Every engineer starts somewhere. Read and try again 🌱';
+function start(){list=sh2(D);i=0;sc=0;show()}
+function show(){const [t,a,...w]=list[i];box.innerHTML='<label>Question '+(i+1)+' of '+list.length+' · Score '+sc+'</label><progress max="'+list.length+'" value="'+i+'" style="width:100%"></progress><h3>'+t+'</h3>'+sh2([a,...w]).map(o=>'<button class="opt">'+o+'</button>').join('')+'<div id="nx"></div>';
+box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const ok=b.textContent===a;if(ok)sc++;else b.classList.add('no');box.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(x.textContent===a)x.classList.add('ok')});const n=document.createElement('button');n.className='chip on';n.textContent=i===list.length-1?'See result':'Next';n.onclick=()=>{i++;i<list.length?show():end()};$('#nx').appendChild(n)})}
+function end(){const p=Math.round(100*sc/list.length),res='<h2>'+msg(p)+'</h2><p style="font-size:1.4rem"><b>'+sc+' / '+list.length+' ('+p+'%)</b></p>';box.innerHTML=res+'<button class="chip on" id="ag">Try again</button>';$('#ag').onclick=start;const m=document.createElement('div');m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:20px;z-index:20';m.innerHTML='<div class="card" style="max-width:420px;text-align:center">'+res+'<button class="chip on">Close</button></div>';m.querySelector('button').onclick=()=>m.remove();document.body.appendChild(m)}
+start()})();
+
+(()=>{const g=$('#nc').getContext('2d'),sl=$('#ns');
+const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)},tx=(t,x,y,c,s)=>{g.fillStyle=c||'#14213d';g.font=(s||16)+'px system-ui';g.fillText(t,x,y)},ln=(p,c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke()},dot=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+const metal=(x,y,w,h)=>{const gr=g.createLinearGradient(0,y,0,y+h);gr.addColorStop(0,'#cbd5e1');gr.addColorStop(1,'#64748b');box(x,y,w,h,gr)};
+let m='LPT',play=true,T=0,last=0,defect='Porosity',flaw={x:62,d:30},reveal=false;
+const steps=['1. Pre-clean the surface','2. Apply penetrant','3. Dwell time (5–30 min)','4. Remove excess penetrant','5. Apply developer','6. Inspect the indication'];
+const M={
+LPT:{n:'Liquid Penetrant Testing',max:5,label:v=>'Step: '+steps[v],draw(v,f){const crack=[[290,170],[330,170],[314,250]];metal(60,170,520,120);g.fillStyle=v>1||(v===1&&f>.5)?'#dc2626':'#1e293b';g.beginPath();crack.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.fill();
+if(v===0){for(let i=0;i<40;i++){const x=70+i*13;if(x>70+f*520)dot(x,166-(i%3)*3,4,'#78350f')}tx('🧽',60+f*500,160,0,34)}
+if(v===1){for(let i=0;i<14;i++)dot(90+i*36,60+((f*200+i*37)%100),5,'#dc2626');box(60,170-14*f,520,14*f,'#dc2626')}
+if(v===2){box(60,156,520,14,'#dc2626');tx('Capillary action draws liquid into the crack · '+Math.round(f*20)+' min',130,120)}
+if(v===3){box(60+520*f,156,520*(1-f),14,'#dc2626');box(40+520*f,130,44,38,'#f59e0b');tx('Wipe, but do not flush the crack',180,100)}
+if(v>=4){box(60,158,520,12,'#f1f5f9');const r=v===4?f*30:30;dot(310,163,r,'rgba(220,38,38,.75)');if(v===4)tx('Developer blots penetrant back to the surface',140,110)}
+if(v===5){tx('🔦',420,90,0,40);tx('Top view',60,40);box(60,50,200,80,'#f1f5f9');ln([[100,100],[130,88],[160,96],[205,75]],'#dc2626',7);tx('Red line = surface crack',290,130,'#dc2626')}},
+p:'Capillary action pulls a visible or fluorescent liquid into surface-breaking flaws. A developer draws it back out, so a fine crack appears as a wide, bright mark.',s:steps.map(x=>x.slice(3)),a:'Castings, forgings, welds, turbine blades; aluminium, titanium, stainless steel, some ceramics',y:'Low cost, portable, high sensitivity to fine surface cracks, works on non-magnetic materials',z:'Surface-open flaws only, not for porous materials, needs very clean surfaces, chemical handling'},
+MPI:{n:'Magnetic Particle Inspection',max:90,def:90,label:v=>'Angle between field and crack: '+v+'° (drag to change)',draw(v,f){const k=Math.sin(v*Math.PI/180);box(40,120,60,150,'#b91c1c');box(540,120,60,150,'#1d4ed8');tx('N',60,200,'#fff',28);tx('S',560,200,'#fff',28);metal(100,160,440,90);
+for(let j=0;j<5;j++){const y=172+j*17,pts=[];for(let x=100;x<=540;x+=8){const b=Math.exp(-(((x-320)/38)**2));pts.push([x,y-b*k*(62-j*13)])}ln(pts,'#2563eb',1.6);const u=(f*440+j*80)%440;dot(100+u,y-Math.exp(-(((u-220)/38)**2))*k*(62-j*13),3,'#2563eb')}
+ln([[320,160],[314,185],[322,205]],'#0f172a',5);for(let i=0;i<90*k;i++){const t=Math.min(1,f*2+(i%9)/12);dot(304+(i*13)%33,60+t*(98-(i%4)*3),2.4,'#111827')}
+tx('Top view: field → and crack',40,28);const a=v*Math.PI/180;ln([[60,70],[220,70]],'#2563eb',3);ln([[140-40*Math.cos(a),70-32*Math.sin(a)],[140+40*Math.cos(a),70+32*Math.sin(a)]],'#dc2626',4);tx('Indication '+Math.round(k*100)+'%',430,50,k>.7?'#15803d':'#b91c1c',20)},
+p:'A ferromagnetic part is magnetised. At a surface or near-surface flaw the flux leaks out and attracts fine iron particles, outlining the flaw.',s:['Clean the surface','Magnetise with a yoke, coil or current','Apply dry or wet particles while the field is on','Inspect (UV lamp for fluorescent particles)','Magnetise again at about 90° to the first direction','Demagnetise and clean'],a:'Steel welds, shafts, gears, crankshafts, pipelines',y:'Fast, cheap, very sensitive, can find shallow subsurface flaws',z:'Ferromagnetic materials only (not Al, Cu or austenitic stainless); flaws parallel to the field can be missed'},
+UT:{n:'Ultrasonic Testing',max:100,def:15,label:v=>'Probe position: move it to find the hidden flaw',draw(v,f){const px=80+v*4.8,hit=Math.abs(v-flaw.x)<7,depth=hit?flaw.d:50,Y=d=>40+d*2.4;metal(60,40,520,120);box(px-22,14,44,26,'#0f766e');box(px-22,38,44,4,'#fbbf24');
+if(reveal||hit)g.globalAlpha=1;else g.globalAlpha=0;box(80+flaw.x*4.8-28,Y(flaw.d)-3,56,6,'#7f1d1d');g.globalAlpha=1;
+const u=f<.5?f*2:2-f*2;for(let i=0;i<3;i++){const y=Y(u*depth)+(f<.5?-i:i)*9;if(y>40&&y<160)ln([[px-18+i*3,y],[px,y+5],[px+18-i*3,y]],f<.5?'#f59e0b':'#dc2626',2.5)}
+box(60,180,520,150,'#0f172a');const X=d=>90+d*9;const pts=[];for(let x=60;x<=580;x+=2){let h=2*Math.abs(Math.sin(x));[[0,120],[depth,hit?85:95],...(hit?[[50,30]]:[])].forEach(([d,a])=>h+=a*Math.exp(-(((x-X(d))/4)**2))*Math.abs(Math.cos((x-X(d))/2)));pts.push([x,315-h])}ln(pts,'#4ade80',1.8);
+tx('Initial',70,196,'#e2e8f0',13);if(hit)tx('FLAW',X(depth)-18,220,'#f87171',15);tx('Back wall',X(50)-30,196,'#e2e8f0',13);tx('0',86,328,'#94a3b8',12);tx('50 mm',X(50)-18,328,'#94a3b8',12);tx(hit?'Flaw at '+flaw.d+' mm · t = '+(2*flaw.d/5.9).toFixed(1)+' µs':'No flaw · back wall t = 16.9 µs',220,178,'#14213d',14)},
+p:'A piezoelectric probe sends 0.5–10 MHz sound pulses. Reflections from flaws and the back wall return, and depth = velocity × time / 2.',s:['Clean the surface','Apply couplant gel or oil','Calibrate on a reference block','Scan the probe over the surface','Read echo position (depth) and height (size)','Record and report'],a:'Thick welds, plates, rails, pressure vessels, thickness and corrosion gauging',y:'Deep penetration, gives depth, one-side access, very sensitive to planar cracks',z:'Needs couplant and skill; thin, rough or coarse-grained parts are difficult'},
+Radiography:{n:'Radiographic Testing',max:100,def:50,label:v=>'Exposure: '+v+'%',draw(v,f){tx('X-ray / γ-ray source',370,32);dot(320,30,14,'#f59e0b');for(let i=0;i<11;i++){const x=170+i*30,u=(f*3+i*.13)%1;ln([[320,30],[x,200]],'rgba(245,158,11,.35)',1.5);dot(320+(x-320)*u,30+170*u,3,'#f59e0b')}metal(150,95,340,60);
+const film=Math.round(235-v*1.7),tone=k=>'rgb('+Math.max(0,Math.min(255,film+k))+','+Math.max(0,Math.min(255,film+k))+','+Math.max(0,Math.min(255,film+k))+')';box(150,210,340,105,tone(0));tx('Film',96,268);
+const holes=[[285,118,9],[320,132,13],[352,115,7],[338,142,5]];if(defect==='Porosity'){holes.forEach(([x,y,r])=>{dot(x,y,r,'#f8fafc');dot(320+(x-320)*1.3,262+(y-125),r*1.3,tone(-60))})}
+else if(defect==='Crack'){const c=[[300,100],[318,118],[312,132],[332,150]];ln(c,'#0f172a',3);ln(c.map(([x,y])=>[320+(x-320)*1.3,262+(y-125)*1.2]),tone(-55),2.5)}
+else{box(298,116,44,20,'#111827');box(292,249,56,28,tone(75))}tx(defect==='Inclusion'?'Dense inclusion → LIGHTER spot':'Less material → DARKER image',200,335,'#14213d',15)},
+p:'X-rays or gamma rays (Ir-192, Co-60) pass through the part. Intensity follows I = I₀e^(−μx), so voids look darker and dense inclusions look lighter on the film or detector.',s:['Plan safety zone and shielding','Place source, part, film and image quality indicator','Expose for the calculated time','Process the film or read the digital detector','Interpret against acceptance criteria','Archive the image'],a:'Welds, castings, pipelines, aerospace parts',y:'Permanent visual record, finds internal volumetric flaws, most materials',z:'Radiation hazard, costly, needs both sides, tight cracks across the beam may be missed'}};
+const ctl=$('#nx2');
+function info(){const o=M[m];$('#ni').innerHTML='<h3 style="margin-top:0">'+o.n+'</h3><p>'+o.p+'</p><b>Procedure</b><ol>'+o.s.map(x=>'<li>'+x+'</li>').join('')+'</ol><p><b>Applications:</b> '+o.a+'</p><p><b>Advantages:</b> '+o.y+'</p><p><b>Limitations:</b> '+o.z+'</p>'}
+function extra(){ctl.innerHTML='';const add=(t,on,fn)=>{const b=document.createElement('button');b.className='chip'+(on?' on':'');b.textContent=t;b.onclick=()=>{fn();extra()};ctl.appendChild(b)};add(play?'⏸ Pause':'▶ Play',false,()=>play=!play);
+if(m==='LPT'){add('◀ Back',false,()=>{play=false;sl.value=+sl.value-1;T=.99});add('Next ▶',false,()=>{play=false;sl.value=+sl.value+1;T=.99})}
+if(m==='UT'){add('New hidden flaw',false,()=>{flaw={x:10+Math.random()*80|0,d:10+Math.random()*30|0};reveal=false});add('Reveal',reveal,()=>reveal=!reveal)}
+if(m==='Radiography')['Porosity','Crack','Inclusion'].forEach(k=>add(k,defect===k,()=>defect=k))}
+function set(k){m=k;T=0;sl.max=M[k].max;sl.value=M[k].def||0;play=true;document.querySelectorAll('#nb .chip').forEach(b=>b.classList.toggle('on',b.textContent===k));info();extra()}
+$('#nb').innerHTML='';Object.keys(M).forEach(k=>{const b=document.createElement('button');b.className='chip';b.textContent=k;b.onclick=()=>set(k);$('#nb').appendChild(b)});
+function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!$('#nd').classList.contains('hide')){if(play){T+=dt/(m==='LPT'?3.5:2.5);if(T>=1){T=0;if(m==='LPT'){sl.value=(+sl.value+1)%6;extra()}}}box(0,0,640,340,'#f8fafc');M[m].draw(+sl.value,T);$('#nl').textContent=M[m].label(+sl.value)}requestAnimationFrame(tick)}
+sl.oninput=()=>{if(m==='LPT'){play=false;T=.99;extra()}};set('LPT');requestAnimationFrame(tick)})();
+</script></body></html>
